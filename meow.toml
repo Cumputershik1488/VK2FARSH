@@ -1,0 +1,121 @@
+# сборка через meow, рядом с Makefile для Theos: ipa и deb собираются любым из двух
+# пути переопределяются через VK2U_SDK и VK2U_SSL_OUT, вручную ставить ничего не надо: см. README
+
+default = ["ipa", "deb"]
+
+[vars]
+TC = "${VK2U_TC:-${MEOW_TC}}"
+# 9.3 с заплатками tools/patch-sdk.sh: без них armv7 не линкуется или падает в dyld до main
+SDK = "${VK2U_SDK:-${THEOS}/sdks/iPhoneOS9.3.sdk}"
+# каталог, куда tools/build-openssl.sh кладёт <срез>/openssl
+SSL_OUT = "${VK2U_SSL_OUT:-${HOME}/vk2u/out}"
+# на iOS 5 ld64 берёт crt1.3.1.o только сам и только с обычными стартовыми файлами, поэтому ставим явно
+CRT_V7 = "${VK2U_CRT_V7:-${SDK}/usr/lib/crt1.3.1.o}"
+BUNDLE_ID = "ru.computershik.vk2u"
+
+[slice.armv7]
+cc = "${TC}/clang"
+flags = ["-target", "armv7-apple-ios5.0", "-B", "${TC}", "-isysroot", "${SDK}"]
+[slice.armv7.vars]
+SSL = "${SSL_OUT}/armv7/openssl"
+
+# до iOS 7 64-разрядных устройств не было
+[slice.arm64]
+cc = "${TC}/clang"
+flags = ["-target", "arm64-apple-ios7.0", "-B", "${TC}", "-isysroot", "${SDK}"]
+[slice.arm64.vars]
+SSL = "${SSL_OUT}/arm64/openssl"
+
+[target.app]
+slices = ["armv7", "arm64"]
+output = "build/${slice}/VK2U"
+cflags = ["-Wall", "-Wno-deprecated-declarations", "-fvisibility=hidden", "-O2", "-g",
+          "-I${SSL}/include",
+          "-Isrc", "-Isrc/Core", "-Isrc/Core/Api", "-Isrc/Core/Media", "-Isrc/Core/Storage",
+          "-Isrc/Core/Transport", "-Isrc/Core/Util", "-Isrc/Models", "-Isrc/UI", "-Isrc/UI/Icons",
+          "-Isrc/UI/Views"]
+# NSObject и классы URL-загрузки на iOS 5 лежат не там, где их объявляет SDK 9.3: -U оставляет их
+# неразрешёнными, и dyld ищет по всем загруженным библиотекам
+ldflags = ["${SSL}/lib/libssl.a", "${SSL}/lib/libcrypto.a",
+           "-Wl,-U,_OBJC_CLASS_$_NSObject", "-Wl,-U,_OBJC_METACLASS_$_NSObject",
+           "-Wl,-U,_OBJC_CLASS_$_NSURLConnection", "-Wl,-U,_OBJC_METACLASS_$_NSURLConnection",
+           "-Wl,-U,_OBJC_CLASS_$_NSMutableURLRequest", "-Wl,-U,_OBJC_METACLASS_$_NSMutableURLRequest",
+           "-Wl,-U,_OBJC_CLASS_$_NSHTTPURLResponse", "-Wl,-U,_OBJC_METACLASS_$_NSHTTPURLResponse",
+           "-Wl,-U,_OBJC_CLASS_$_NSURLCredential", "-Wl,-U,_OBJC_METACLASS_$_NSURLCredential",
+           "-framework", "UIKit", "-framework", "Foundation", "-framework", "CoreGraphics",
+           "-framework", "QuartzCore", "-framework", "Security", "-framework", "CFNetwork",
+           "-framework", "MediaPlayer", "-framework", "AVFoundation", "-framework", "AudioToolbox",
+           "-framework", "CoreMedia", "-framework", "CoreVideo", "-framework", "QuickLook",
+           "-framework", "CoreText"]
+[target.app.per_slice.armv7]
+ldflags = ["-nostartfiles", "${CRT_V7}"]
+# на чистом C префиксный заголовок с Foundation не собирается
+[[target.app.src]]
+files = ["src/*.m", "src/*/*.m", "src/*/*/*.m"]
+cflags = ["-std=gnu99", "-fobjc-arc", "-include", "src/VKPrefix.h", "-include", "src/VKLog.h"]
+[[target.app.src]]
+files = ["src/*/*/*.c"]
+cflags = ["-std=gnu99"]
+
+# подпись как у Theos: SHA-1 основной сводкой читают iOS 5-10, SHA-256 дополнительной с iOS 11
+[fat.app-fat]
+from = "app"
+output = "build/fat/VK2U"
+post = [["${MEOW_LDID}", "-Cadhoc", "-Hsha1", "-Hsha256", "-I${BUNDLE_ID}", "-Sentitlements.plist", "${out}"]]
+
+[verify.app-check]
+file = "build/fat/VK2U"
+slices = ["armv7", "arm64"]
+min_ios = "5.0"
+signed = true
+allow_dylibs = ["/usr/lib/", "/System/Library/Frameworks/"]
+require_symbols = ["_main"]
+needs = ["app-fat"]
+
+# значки и экраны запуска рисуются, в репозитории их нет
+[step.icons]
+run = [["python3", "tools/gen-icons.py", "build/icons"]]
+inputs = ["tools/gen-icons.py"]
+outputs = ["build/icons/Icon-57.png"]
+
+# версия в control главная, в Info.plist она должна совпадать
+[step.version]
+run = [["${MEOW}", "check-version", "--expect", "${field:control:Version}",
+        "--plist", "Resources/Info.plist", "CFBundleVersion"]]
+stamp = "build/stamps/version"
+
+[ipa.ipa]
+output = "packages/VK2U.ipa"
+prefix = "Payload/VK2U.app"
+needs = ["app-check", "icons", "version"]
+[[ipa.ipa.file]]
+from = "build/fat/VK2U"
+to = "VK2U"
+mode = "755"
+[[ipa.ipa.tree]]
+from = "Resources"
+to = ""
+[[ipa.ipa.tree]]
+from = "build/icons"
+to = ""
+
+[deb.deb]
+output = "packages/${BUNDLE_ID}_${field:control:Version}_iphoneos-arm.deb"
+control = "control"
+scripts = { postinst = "layout/DEBIAN/postinst" }
+needs = ["app-check", "icons", "version"]
+forbid_setuid = true
+sh_check = ["DEBIAN/postinst"]
+require = ["Applications/VK2U.app/Info.plist", "Applications/VK2U.app/VK2U"]
+require_exec = ["Applications/VK2U.app/VK2U", "DEBIAN/postinst"]
+contains = [{ file = "DEBIAN/control", text = "Depends: firmware (>= 5.0)" }]
+[[deb.deb.file]]
+from = "build/fat/VK2U"
+to = "Applications/VK2U.app/VK2U"
+mode = "755"
+[[deb.deb.tree]]
+from = "Resources"
+to = "Applications/VK2U.app"
+[[deb.deb.tree]]
+from = "build/icons"
+to = "Applications/VK2U.app"

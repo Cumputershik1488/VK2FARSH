@@ -1,0 +1,9 @@
+Package: ru.computershik.vk2u
+Name: VK2U
+Version: 1.1.10
+Architecture: iphoneos-arm
+Description: Клиент ВКонтакте для iOS 5 и новее
+Maintainer: Computershik
+Author: Computershik
+Section: Social
+Depends: firmware (>= 5.0)

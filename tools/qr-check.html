@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Проверка QR-кода</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 24px; max-width: 720px; }
+  textarea { width: 100%; height: 90px; font-family: ui-monospace, monospace; font-size: 12px; }
+  canvas { image-rendering: pixelated; border: 1px solid #ccc; margin-top: 16px; }
+  #verdict { margin-top: 16px; padding: 12px; border-radius: 6px; font-weight: 600; }
+  .ok { background: #e7f6e7; color: #14611a; }
+  .bad { background: #fbe7e7; color: #8a1616; }
+  code { background: #f2f2f2; padding: 1px 4px; }
+</style>
+</head>
+<body>
+<h1>Проверка построителя QR-кодов</h1>
+
+<p>Сюда вставляется строка, которую печатает <code>tools/qr-selftest</code>.
+Страница рисует по ней код и <em>читает его настоящим сканером</em> —
+той же библиотекой, что стоит в веб-камерах и телефонах. Если прочитанное
+совпало с исходным текстом, построитель верен.</p>
+
+<p>Зачем так сложно: неверный QR-код выглядит точно так же, как верный,
+и разница видна только сканеру.</p>
+
+<textarea id="input" placeholder='{"text":"…","size":37,"rows":["1010…", …]}'></textarea>
+<p><button id="run">Проверить</button></p>
+
+<div id="verdict"></div>
+<canvas id="canvas"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.js"></script>
+<script>
+function decode(payload) {
+  const verdict = document.getElementById('verdict');
+  const canvas = document.getElementById('canvas');
+
+  let parsed;
+  try {
+    parsed = typeof payload === 'string' ? JSON.parse(payload) : payload;
+  } catch (error) {
+    verdict.className = 'bad';
+    verdict.textContent = 'Не разобралась строка: ' + error.message;
+    return;
+  }
+
+  // Тихая зона в четыре модуля обязательна: без неё не читает ни один сканер.
+  const quiet = 4;
+  const scale = 6;
+  const side = (parsed.size + quiet * 2) * scale;
+
+  canvas.width = side;
+  canvas.height = side;
+
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, side, side);
+  context.fillStyle = '#000';
+
+  for (let row = 0; row < parsed.size; row++) {
+    for (let column = 0; column < parsed.size; column++) {
+      if (parsed.rows[row][column] === '1') {
+        context.fillRect((column + quiet) * scale, (row + quiet) * scale, scale, scale);
+      }
+    }
+  }
+
+  const pixels = context.getImageData(0, 0, side, side);
+  const found = jsQR(pixels.data, side, side);
+
+  if (!found) {
+    verdict.className = 'bad';
+    verdict.textContent = 'Сканер не нашёл кода вовсе.';
+    return;
+  }
+
+  if (found.data === parsed.text) {
+    verdict.className = 'ok';
+    verdict.textContent = 'ВЕРНО: сканер прочитал ровно то, что кодировали (' +
+      found.data.length + ' знаков).';
+  } else {
+    verdict.className = 'bad';
+    verdict.textContent = 'НЕВЕРНО. Ожидали: ' + parsed.text + ' — прочитано: ' + found.data;
+  }
+}
+
+document.getElementById('run').addEventListener('click', function () {
+  decode(document.getElementById('input').value);
+});
+
+// Если рядом лежит готовый образец (его кладёт tools/qr-selftest при проверке
+// из скрипта) — проверяем сразу, без нажатий.
+if (window.VK_QR_SAMPLE) {
+  document.getElementById('input').value = JSON.stringify(window.VK_QR_SAMPLE);
+  decode(window.VK_QR_SAMPLE);
+}
+</script>
+</body>
+</html>

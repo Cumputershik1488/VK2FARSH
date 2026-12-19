@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>ru</string>
+	<!--
+	    Языки, на которых приложение умеет говорить.
+
+	    Само приложение целиком русское и ничего не переводит, но от этого
+	    списка зависит клавиатура: старые iOS отдают приложению не все
+	    включённые в системе клавиатуры, а только те, чей язык оно объявило.
+	    Не объявившему не достаётся ничего, кроме английской по умолчанию,
+	    и глобус не рисуется вовсе — переключать не на что.
+
+	    Объявляется двумя способами сразу, и оба нужны: ключ здесь и папки
+	    ru.lproj / en.lproj в связке.
+	-->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ru</string>
+		<string>en</string>
+	</array>
+	<!--
+	    Зачем камера. Вход в приложение — только по QR-коду: «VK2U»
+	    наводится на код, показанный ВКонтакте на компьютере. Система
+	    спрашивает разрешение сама, но начиная с iOS 10 отказывается
+	    спрашивать без этой строки — приложение снимается в тот же миг,
+	    когда открывает камеру, молча и без записи в журнале падений.
+	    На iOS 5–9 ключ не нужен и не мешает.
+	-->
+	<key>NSCameraUsageDescription</key>
+	<string>Чтобы прочитать QR-код для входа</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Чтобы сохранять фотографии из ВКонтакте</string>
+	<key>CFBundleDisplayName</key>
+	<string>VK2U</string>
+	<key>CFBundleExecutable</key>
+	<string>VK2U</string>
+	<key>CFBundleIdentifier</key>
+	<string>ru.computershik.vk2u</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>VK2U</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.1</string>
+	<key>CFBundleVersion</key>
+	<string>1.1.10</string>
+	<key>CFBundleSignature</key>
+	<string>????</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>CFBundleSupportedPlatforms</key>
+	<array>
+		<string>iPhoneOS</string>
+	</array>
+	<!--
+	    Нижняя граница. Держится в трёх местах сразу и должна совпадать
+	    во всех: здесь, в TARGET из Makefile и в границе, с которой собран
+	    OpenSSL (tools/build-openssl.sh). Библиотека, собранная с более
+	    высокой границей, не даст приложению запуститься на iOS 5 —
+	    и скажет об этом только на устройстве.
+	-->
+	<key>MinimumOSVersion</key>
+	<string>5.0</string>
+	<key>UIDeviceFamily</key>
+	<array>
+		<integer>1</integer>
+		<integer>2</integer>
+	</array>
+	<!--
+	    Полоса состояния — светлая на синем.
+
+	    На iOS 5–6 стиль полосы задаётся только отсюда и методом
+	    setStatusBarStyle:, а UIViewController о ней ничего не знает:
+	    preferredStatusBarStyle появился в iOS 7. Поэтому стиль ставится
+	    один раз на всё приложение — в VKAppDelegate.
+	-->
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleBlackOpaque</string>
+	<!--
+	    Полосой состояния распоряжается приложение, а не каждый экран
+	    по отдельности.
+
+	    С iOS 7 появился второй способ ею управлять — через
+	    preferredStatusBarStyle и prefersStatusBarHidden у контроллера,
+	    и по умолчанию он главнее. Из-за этого setStatusBarHidden: молча
+	    ничего не делал: на полном экране запись шла, а полоса состояния
+	    оставалась висеть поверх неё вместе с кнопкой «Готово» под ней.
+
+	    Своего preferredStatusBarStyle у экранов здесь нет и не будет:
+	    нижняя граница приложения — iOS 5, где такого способа вовсе
+	    не существует, и вид полосы задаётся один раз на всех.
+	-->
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<false/>
+	<key>UIPrerenderedIcon</key>
+	<true/>
+	<key>CFBundleIconFiles</key>
+	<array>
+		<string>Icon-57.png</string>
+		<string>Icon-72.png</string>
+		<string>Icon-76.png</string>
+		<string>Icon-114.png</string>
+		<string>Icon-120.png</string>
+		<string>Icon-144.png</string>
+		<string>Icon-152.png</string>
+		<string>Icon-180.png</string>
+	</array>
+	<!--
+	    Открытая наружу папка Documents: оттуда забирается журнал
+	    (Documents/vk2u.log), если приложение повело себя не так.
+	-->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<!--
+	    Музыка играет и когда приложение убрали с глаз.
+	
+	    Без этого ключа система останавливает звук в тот же миг, когда
+	    нажали «домой», — и плеер превращается в игрушку, которой можно
+	    пользоваться, только глядя на неё. С ним же появляется и управление
+	    в системной шторке: она показывает то, что приложение положило
+	    в MPNowPlayingInfoCenter (см. VKAudioPlayer.m).
+	-->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+	<!--
+	    Экраны запуска.
+
+	    Это не украшение: по наличию картинки нужного размера iOS решает,
+	    умеет ли приложение работать на этом экране. Без Default-568h@2x
+	    на iPhone 5 оно запускается в режиме 320x480 — с чёрными полосами
+	    сверху и снизу.
+
+	    Файлы с классическими именами нужны для iOS 5–6, где этого списка
+	    ещё не понимают; сам список — для iOS 7 и новее.
+	-->
+	<key>UILaunchImages</key>
+	<array>
+		<dict>
+			<key>UILaunchImageName</key>
+			<string>Default</string>
+			<key>UILaunchImageMinimumOSVersion</key>
+			<string>7.0</string>
+			<key>UILaunchImageOrientation</key>
+			<string>Portrait</string>
+			<key>UILaunchImageSize</key>
+			<string>{320, 480}</string>
+		</dict>
+		<dict>
+			<key>UILaunchImageName</key>
+			<string>Default-568h</string>
+			<key>UILaunchImageMinimumOSVersion</key>
+			<string>7.0</string>
+			<key>UILaunchImageOrientation</key>
+			<string>Portrait</string>
+			<key>UILaunchImageSize</key>
+			<string>{320, 568}</string>
+		</dict>
+		<dict>
+			<key>UILaunchImageName</key>
+			<string>Default-667h</string>
+			<key>UILaunchImageMinimumOSVersion</key>
+			<string>8.0</string>
+			<key>UILaunchImageOrientation</key>
+			<string>Portrait</string>
+			<key>UILaunchImageSize</key>
+			<string>{375, 667}</string>
+		</dict>
+		<dict>
+			<key>UILaunchImageName</key>
+			<string>Default-736h</string>
+			<key>UILaunchImageMinimumOSVersion</key>
+			<string>8.0</string>
+			<key>UILaunchImageOrientation</key>
+			<string>Portrait</string>
+			<key>UILaunchImageSize</key>
+			<string>{414, 736}</string>
+		</dict>
+		<dict>
+			<key>UILaunchImageName</key>
+			<string>Default-Portrait</string>
+			<key>UILaunchImageMinimumOSVersion</key>
+			<string>7.0</string>
+			<key>UILaunchImageOrientation</key>
+			<string>Portrait</string>
+			<key>UILaunchImageSize</key>
+			<string>{768, 1024}</string>
+		</dict>
+		<dict>
+			<key>UILaunchImageName</key>
+			<string>Default-Landscape</string>
+			<key>UILaunchImageMinimumOSVersion</key>
+			<string>7.0</string>
+			<key>UILaunchImageOrientation</key>
+			<string>Landscape</string>
+			<key>UILaunchImageSize</key>
+			<string>{768, 1024}</string>
+		</dict>
+	</array>
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>armv7</string>
+	</array>
+	<!--
+	    Ориентации.
+
+	    На iPhone перевёрнутая портретная не объявляется намеренно: так же
+	    ведут себя системные приложения. На планшете она есть — там это
+	    обычное дело.
+
+	    Раскладка везде на фреймах, поэтому экраны пересчитывают её сами
+	    в didRotateFromInterfaceOrientation: высота ячейки считается
+	    от ширины таблицы, а она при повороте меняется.
+	-->
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<!--
+	    App Transport Security.
+
+	    ATS появилась в iOS 9 и распространяется на приложения, собранные
+	    с её SDK, — наш случай, SDK здесь 9.3. К нашим запросам она отношения
+	    не имеет: они идут своим сокетом через OpenSSL, а ATS следит
+	    за NSURLConnection и NSURLSession. Ключ стоит ради системного
+	    проигрывателя видео, который ходит в сеть сам.
+	-->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+</dict>
+</plist>
